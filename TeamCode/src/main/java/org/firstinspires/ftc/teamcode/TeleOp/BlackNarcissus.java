@@ -33,6 +33,7 @@ public class BlackNarcissus extends LinearOpMode {
     private CRServo turret;
     private AnalogInput turretEncoder;
     private Servo aimingFlap;
+    private Servo flowerMech;
 
     private GoBildaPinpointDriver pinpoint;
     private IMU imu;
@@ -68,9 +69,11 @@ public class BlackNarcissus extends LinearOpMode {
     final double MAX_BATTERY_VOLTAGE = 14.5;
     private boolean launching = false;
     private boolean wasLauncherTriggerPressed = false;
-    double FLYWHEEL_KF = 32767.0 / 2160;
-    double FLYWHEEL_KP = 0.0;
-    double FLYWHEEL_KI = 0.0;
+    private boolean flowerMechActive = false;
+    private boolean wasFlowerMechTriggerPressed = false;
+    double FLYWHEEL_KF = 32767.0 / 2150;
+    double FLYWHEEL_KP = FLYWHEEL_KF * 0.145;
+    double FLYWHEEL_KI = 0.0;//FLYWHEEL_KP * 0.1;
     double FLYWHEEL_KD = 0.0;
 
     // TURRET
@@ -202,10 +205,9 @@ public class BlackNarcissus extends LinearOpMode {
                     HIVE_X - pinpointPositionX
             );
             double targetAngle = radiansToHive - heading; // Rotate by 180°
-            //targetAngle *= -1;
-            runTurret(turret, turretEncoder, 3.289, targetAngle); // !!!! IMPORTANT: POSSIBLY MAKE NEGATIVE? !!!!
+            runTurret(turret, turretEncoder, 3.289, targetAngle);
 
-            double distanceToHive = Math.sqrt(Math.pow(pinpointPositionX - HIVE_X, 2) + Math.pow(pinpointPositionY - hiveY, 2));
+            double distanceToHive = Math.sqrt(Math.pow(HIVE_X - pinpointPositionX, 2) + Math.pow(hiveY - pinpointPositionY, 2));
 
             // Set aiming flap
             aimingFlap.setPosition(0.56);
@@ -231,14 +233,29 @@ public class BlackNarcissus extends LinearOpMode {
                 launching = !launching;
             }
             pidf.f = FLYWHEEL_KF * (MAX_BATTERY_VOLTAGE / batteryVoltage);
+            launcher1.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
+            launcher2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
             if (launching) {
-                launcher1.setVelocity(1600);
-                launcher2.setVelocity(1600);
+                launcher1.setVelocity(1400);
+                launcher2.setVelocity(1400);
             } else {
                 launcher1.setVelocity(0.0);
                 launcher2.setVelocity(0.0);
             }
             wasLauncherTriggerPressed = toggleLauncher;
+
+            // FLOWER MECHANISM
+            // LAUNCHER
+            boolean toggleFlowerMech = gamepad1.y;
+            if (toggleFlowerMech && !wasFlowerMechTriggerPressed) {
+                flowerMechActive = !flowerMechActive;
+            }
+            if (flowerMechActive) {
+                flowerMech.setPosition(0.52); // Active
+            } else {
+                flowerMech.setPosition(1.0); // Inactive
+            }
+            wasFlowerMechTriggerPressed = toggleFlowerMech;
 
             // TELEMETRY
             telemetry.addData("--- PINPOINT ---", "");
@@ -284,6 +301,7 @@ public class BlackNarcissus extends LinearOpMode {
         turretEncoder = hardwareMap.get(AnalogInput.class, "turretEncoder"); // Expansion Analog Input Devices Port 0
         blocker = hardwareMap.get(Servo.class, "blocker"); // Expansion Servo Port 3
         aimingFlap = hardwareMap.get(Servo.class, "aimingFlap"); // Expansion Servo Port 0
+        flowerMech = hardwareMap.get(Servo.class, "flowerMech"); // Expansion Servo Port ?
 
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
         imu = hardwareMap.get(IMU.class, "imu");
