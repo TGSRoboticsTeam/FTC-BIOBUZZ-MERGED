@@ -76,6 +76,8 @@ public class AnalogMinMaxTuner extends OpMode {
 
             telemetry.addData(
                     encoderNames[i] + " max (V)", maxVoltage[i]);
+            telemetry.addData(
+                    encoderNames[i] + " current radians", voltage / 3.3 * (2 * Math.PI));
         }
 
         telemetry.update();

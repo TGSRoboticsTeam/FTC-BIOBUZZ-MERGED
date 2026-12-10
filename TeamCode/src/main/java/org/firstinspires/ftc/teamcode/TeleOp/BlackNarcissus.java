@@ -48,9 +48,9 @@ public class BlackNarcissus extends LinearOpMode {
     final double R = Math.hypot(TRACK_WIDTH, WHEELBASE);
 
     final double FRONT_LEFT_OFFSET  = 0.05;
-    final double FRONT_RIGHT_OFFSET = 1.39;
-    final double BACK_LEFT_OFFSET   = 3.16;
-    final double BACK_RIGHT_OFFSET  = 0.82;
+    final double FRONT_RIGHT_OFFSET = 1.33;
+    final double BACK_LEFT_OFFSET   = 3.09;
+    final double BACK_RIGHT_OFFSET  = 0.45;
 
 
     final double STEER_SPEED = 0.6;
@@ -78,12 +78,13 @@ public class BlackNarcissus extends LinearOpMode {
 
     // TURRET
     final double TURRET_SPEED = 0.8;
+    final double TURRET_ENCODER_OFFSET = 3.13;
 
     // Poses (Using positions from the blue side of the field when viewed though the Pedro Pathing Visualizer website)
     private final Pose2D gardenCornerPosition = new Pose2D(DistanceUnit.INCH, 141.5 - 6.47, 141.5 - 6.5, AngleUnit.DEGREES, 180.0);
     final double FIRST_HIVE_Y = 85.8;
     final double SECOND_HIVE_Y = 55.8;
-    final double HIVE_X = 84.1;
+    final double HIVE_X = 84.1; // 84.1
 
 
     @Override
@@ -205,7 +206,7 @@ public class BlackNarcissus extends LinearOpMode {
                     HIVE_X - pinpointPositionX
             );
             double targetAngle = radiansToHive - heading; // Rotate by 180°
-            runTurret(turret, turretEncoder, 3.289, targetAngle);
+            runTurret(turret, turretEncoder, TURRET_ENCODER_OFFSET, targetAngle);
 
             double distanceToHive = Math.sqrt(Math.pow(HIVE_X - pinpointPositionX, 2) + Math.pow(hiveY - pinpointPositionY, 2));
 
@@ -215,8 +216,8 @@ public class BlackNarcissus extends LinearOpMode {
             // INTAKE AND BLOCKER
             if (gamepad1.left_trigger > 0.5) {
                 blocker.setPosition(0.5); // Open
-                intake1.setPower(0.55);
-                intake2.setPower(0.55);
+                //intake1.setPower(0.55);
+                //intake2.setPower(0.55);
             } else {
                 blocker.setPosition(0.35); // Closed
                 intake1.setPower(0.0);
@@ -235,9 +236,10 @@ public class BlackNarcissus extends LinearOpMode {
             pidf.f = FLYWHEEL_KF * (MAX_BATTERY_VOLTAGE / batteryVoltage);
             launcher1.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
             launcher2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
+            double targetLaunchVelocity = 1800; // Perfect at 12.4 V
             if (launching) {
-                launcher1.setVelocity(1400);
-                launcher2.setVelocity(1400);
+                launcher1.setVelocity(targetLaunchVelocity); // 1400 works even at low voltage.
+                launcher2.setVelocity(targetLaunchVelocity); // 1400
             } else {
                 launcher1.setVelocity(0.0);
                 launcher2.setVelocity(0.0);
@@ -252,6 +254,8 @@ public class BlackNarcissus extends LinearOpMode {
             }
             if (flowerMechActive) {
                 flowerMech.setPosition(0.52); // Active
+            } else if (launching && launcher1.getVelocity() >= targetLaunchVelocity) {
+                flowerMech.setPosition(0.90); // Inactive - Flywheel spun up
             } else {
                 flowerMech.setPosition(1.0); // Inactive
             }
@@ -317,7 +321,7 @@ public class BlackNarcissus extends LinearOpMode {
 
         // Pinpoint Odometry
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setOffsets(-1.6122540151040385, 4.352876858448419, DistanceUnit.INCH);
+        pinpoint.setOffsets(1.1417, -5.2437, DistanceUnit.INCH);
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED,
                 GoBildaPinpointDriver.EncoderDirection.REVERSED);
         pinpoint.resetPosAndIMU();
